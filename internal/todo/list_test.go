@@ -1,0 +1,61 @@
+package todo
+
+import (
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+)
+
+func TestIDPool(t *testing.T) {
+	list := New(nil)
+	seen := make(map[int]bool)
+	for range 9000 {
+		task, err := list.Add("same text")
+		if err != nil || task.ID < 1000 || task.ID > 9999 || seen[task.ID] {
+			t.Fatalf("invalid result: %+v, %v", task, err)
+		}
+		seen[task.ID] = true
+	}
+	if _, err := list.Add("overflow"); err == nil {
+		t.Fatal("capacity exceeded")
+	}
+	if err := list.Delete(1234); err != nil {
+		t.Fatal(err)
+	}
+	if task, err := list.Add("replacement"); err != nil || task.ID != 1234 {
+		t.Fatalf("ID not released: %+v, %v", task, err)
+	}
+}
+
+func TestRecordFailure(t *testing.T) {
+	failure := errors.New("disk full")
+	list := New(func(Task) error { return failure })
+	task, _ := list.Add("retain me")
+	if !errors.Is(list.Done(task.ID), failure) || list.Active()[0] != task {
+		t.Fatal("failed completion changed the task")
+	}
+}
+
+func TestConcurrentDone(t *testing.T) {
+	var writes, successes atomic.Int32
+	list := New(func(Task) error {
+		writes.Add(1)
+		return nil
+	})
+	task, _ := list.Add("one entry")
+	var group sync.WaitGroup
+	for range 64 {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			if list.Done(task.ID) == nil {
+				successes.Add(1)
+			}
+		}()
+	}
+	group.Wait()
+	if writes.Load() != 1 || successes.Load() != 1 || len(list.Active()) != 0 {
+		t.Fatal("expected one successful completion")
+	}
+}

@@ -1,0 +1,29 @@
+name: ${TO_DOX_NAME:-to-dox}
+
+services:
+  to-dox:
+    build: .
+    image: ${TO_DOX_NAME:-to-dox}:local
+    pull_policy: never
+    container_name: ${TO_DOX_NAME:-to-dox}
+    labels:
+      app.to-dox: ${TO_DOX_NAME:-to-dox}-history
+    user: "${TO_DOX_USER:-65532:65532}"
+    init: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 128m
+    volumes:
+      - type: volume
+        source: history
+        target: /data
+        volume:
+          nocopy: true
+
+volumes:
+  history:
+    name: ${TO_DOX_NAME:-to-dox}-history
+    external: true

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# > 1 )) || [[ ${1:--start} != -start ]]; then
+    echo 'Usage: to-dox [-start]' >&2
+    exit 2
+fi
+
+name=${TO_DOX_NAME:-to-dox}
+volume=$name-history
+docker volume inspect "$volume" >/dev/null || { echo 'Run bash install.sh first.' >&2; exit 1; }
+owner=$(id -u):$(id -g)
+if (( EUID == 0 )); then owner=65532:65532; fi
+
+if ! docker container inspect "$name" >/dev/null 2>&1; then
+    docker run --detach --rm --init --name "$name" --label "app.to-dox=$volume" \
+        --user "$owner" --read-only --network none --cap-drop ALL \
+        --security-opt no-new-privileges --pids-limit 128 --memory 128m \
+        --mount "type=volume,src=$volume,dst=/data,volume-nocopy" \
+        "$name:local" >/dev/null || docker container inspect "$name" >/dev/null
+fi
+
+if [[ $(docker inspect --type container -f '{{index .Config.Labels "app.to-dox"}}' "$name") != "$volume" ]]; then
+    echo "Container name $name is already in use." >&2
+    exit 1
+fi
+
+if [[ $(docker container inspect -f '{{.State.Status}}' "$name") == exited ]]; then
+    docker start "$name" >/dev/null
+fi
+
+flags=(-i)
+if [[ -t 0 && -t 1 ]]; then flags+=(-t); fi
+exec docker exec "${flags[@]}" "$name" /to-dox

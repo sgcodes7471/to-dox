@@ -1,0 +1,59 @@
+.TH TO-DOX 1 "December 31, 2026" "to-dox" "User Commands"
+.SH NAME
+to\-dox \- manage a shared in-memory task list in Docker
+.SH SYNOPSIS
+.B to\-dox
+.RB [ \-start ]
+.SH DESCRIPTION
+Start the local container if needed and open a prompt.
+All terminals connected to the same container share the active list.
+Closing the prompt leaves the container running.
+Stopping the container discards all active tasks.
+.SH COMMANDS
+.TP
+.B show
+Print active tasks in creation order.
+.TP
+.BI "add " text
+Create a task and print its random four-digit ID.
+Use plain text without shell quoting.
+.TP
+.BI "edit " "id text"
+Replace the text while keeping the ID and list position.
+.TP
+.BI "del " id
+Remove a task without logging it.
+.TP
+.BI "done " id
+Append the completion time, ID and latest text to the history.
+Remove the task after a successful write.
+.TP
+.B help
+List commands.
+.TP
+.B exit
+Disconnect from the list. Ctrl-D also disconnects.
+.SH EXAMPLE
+.nf
+$ to\-dox
+to\-dox> add Review the release notes
+Added 4821
+to\-dox> edit 4821 Send the release notes
+Edited 4821
+to\-dox> done 4821
+Completed 4821
+to\-dox> show
+No active tasks.
+.fi
+.SH FILES
+.I data/completed.txt
+in the installation project contains one tab-separated line per completion.
+Times use India Standard Time (UTC+05:30).
+The named Docker volume
+.B to\-dox\-history
+maps the project data directory to /data.
+.SH LIMITS
+IDs range from 1000 to 9999 and may be reused after removal.
+Commands accept up to 4096 bytes on one line.
+.SH SEE ALSO
+.BR docker (1)
