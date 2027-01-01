@@ -51,6 +51,36 @@ func TestRejectInvalidDetails(t *testing.T) {
 	}
 }
 
+func TestPartialEdit(t *testing.T) {
+	list := New(nil)
+	want, err := list.Add("send report -t Morning -date 31/01 09:30am -p 2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(input string) {
+		t.Helper()
+		if err := list.Edit(want.ID, input); err != nil {
+			t.Fatal(err)
+		}
+		if got := list.Active()[0]; got != want {
+			t.Fatalf("%q: got %+v, want %+v", input, got, want)
+		}
+	}
+	want.Priority = 0
+	check("-p 0")
+	want.Time = "after lunch"
+	check(`-t "after lunch"`)
+	want.Deadline = "01/02 06:00pm"
+	check("-date 01/02 06:00pm")
+	want.Text, want.Priority = "send draft", 3
+	check("-p 3 send draft")
+	for _, input := range []string{"", "-t", "rename -p bad", "-p 1 -date 31/04 01:00pm"} {
+		if list.Edit(want.ID, input) == nil || list.Active()[0] != want {
+			t.Fatalf("invalid edit %q accepted or changed task", input)
+		}
+	}
+}
+
 func TestIDPool(t *testing.T) {
 	list := New(nil)
 	seen := make(map[int]bool)

@@ -37,7 +37,10 @@ func TestActiveDetailsRoundTrip(t *testing.T) {
 		return list
 	}
 	list := open()
-	id := strings.TrimPrefix(Execute(list, `add submit -date 31/01 09:30am -p 0 -t "after lunch"`), "Added ")
+	id := strings.TrimPrefix(Execute(list, "add submit -date 31/01 09:30am"), "Added ")
+	if got := Execute(list, "edit "+id+` -p 0 -t "after lunch"`); got != "Edited "+id {
+		t.Fatal(got)
+	}
 	if got := Execute(list, "edit "+id+" send draft"); got != "Edited "+id {
 		t.Fatal(got)
 	}

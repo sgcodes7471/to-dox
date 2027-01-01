@@ -65,7 +65,7 @@ func validate(text string) error {
 }
 
 func (l *List) Add(text string) (Task, error) {
-	task, err := parseTask(text)
+	task, err := parseTask(text, Task{})
 	if err != nil {
 		return Task{}, err
 	}
@@ -101,18 +101,18 @@ func (l *List) index(id int) (int, error) {
 }
 
 func (l *List) Edit(id int, text string) error {
-	text = strings.TrimSpace(text)
-	if err := validate(text); err != nil {
-		return err
-	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	i, err := l.index(id)
 	if err != nil {
 		return err
 	}
+	task, err := parseTask(text, l.tasks[i])
+	if err != nil {
+		return err
+	}
 	next := slices.Clone(l.tasks)
-	next[i].Text = text
+	next[i] = task
 	return l.commit(next, nil)
 }
 

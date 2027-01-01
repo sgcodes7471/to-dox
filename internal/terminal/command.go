@@ -9,7 +9,8 @@ import (
 	"to-dox/internal/todo"
 )
 
-const help = "show | add <text> [-t <time>] [-date dd/mm hh:mm{am,pm}] [-p <integer>] | edit <id> <text> | del <id> | done <id> | help | exit"
+const flags = " [-t <time>] [-date dd/mm hh:mm{am,pm}] [-p <integer>]"
+const help = "show | add <text>" + flags + " | edit <id> [text]" + flags + " | del <id> | done <id> | help | exit"
 
 func split(s string) (string, string) {
 	s = strings.TrimSpace(s)

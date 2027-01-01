@@ -1,6 +1,7 @@
 package todo
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"strconv"
@@ -69,7 +70,7 @@ func valueFor(key, rest string) (string, string, error) {
 	return value, strings.TrimLeft(tail, " "), nil
 }
 
-func parseTask(input string) (Task, error) {
+func parseTask(input string, base Task) (Task, error) {
 	var name strings.Builder
 	options := make(map[string]string)
 	for rest := strings.TrimSpace(input); rest != ""; {
@@ -94,9 +95,16 @@ func parseTask(input string) (Task, error) {
 		options[word], rest = value, next
 	}
 	text := strings.TrimSpace(name.String())
+	if text == "" && len(options) > 0 {
+		text = base.Text
+	}
 	if err := validate(text); err != nil {
 		return Task{}, err
 	}
-	details, err := ParseDetails(options["-t"], options["-date"], options["-p"])
-	return Task{Text: text, Details: details}, err
+	details, err := ParseDetails(
+		cmp.Or(options["-t"], base.Time),
+		cmp.Or(options["-date"], base.Deadline),
+		cmp.Or(options["-p"], base.PriorityText()),
+	)
+	return Task{ID: base.ID, Text: text, Details: details}, err
 }
