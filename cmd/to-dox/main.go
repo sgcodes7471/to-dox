@@ -24,13 +24,19 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) == 1 && args[0] == "import" {
+		return history.Import("/data", os.Stdin)
+	}
 	if len(args) == 1 && args[0] == "serve" {
+		list, err := history.Open("/data", time.Now)
+		if err != nil {
+			return fmt.Errorf("restore active tasks: %w", err)
+		}
 		listener, err := net.Listen("unix", address)
 		if err != nil {
 			return err
 		}
 		defer listener.Close()
-		list := todo.New(history.File("/data/completed.txt", time.Now))
 		for {
 			conn, err := listener.Accept()
 			if err != nil {

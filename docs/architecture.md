@@ -10,15 +10,17 @@ The container has a read-only root filesystem, no external network and no publis
 
 | Package | Responsibility |
 | --- | --- |
-| `cmd/to-dox` | Start the server or client, connect the socket and history writer |
+| `cmd/to-dox` | Start the server, client or one-time importer |
 | `internal/terminal` | Read bounded input, parse commands and format responses |
 | `internal/todo` | Own tasks, allocate IDs and serialize state changes |
-| `internal/history` | Append UTF-8 lines, convert time to IST and sync the file |
+| `internal/history` | Save and restore active tasks, append IST history and recover interrupted completions |
 
 An unordered pool contains every available ID. Each add picks a random slot and removes it in constant time. Deleting or completing a task returns its ID to the pool. A slice preserves creation order. Lookup and removal take linear time with a maximum of 9000 active tasks.
 
-## Completion
+## Persistence
 
-The list holds its lock while the history writer appends and syncs the latest text. Two concurrent completions of an active task cannot both log it. An open, write, sync or close error leaves the task active and returns an error to the prompt.
+One server writes to the volume. On startup it reads `active.txt`, validates each row and reserves the restored IDs. A missing file represents a new list. Malformed rows and duplicate IDs stop startup so the original file remains available for repair.
 
-The log and memory do not form a single disk transaction. A late I/O error can leave a partial or complete line on disk. Check the file before retrying an ambiguous completion. A process crash loses the active list. The server never reloads history into memory.
+Each mutation holds the list lock while writing and syncing the next list to `.active.next`. The server atomically renames that file to `active.txt` before publishing the change in memory. Failed saves leave the previous list and ID pool intact.
+
+For `done`, the server records the expected log line and its offset in `.completion` before appending it to `completed.txt`. At restart, a complete matching line commits the staged list. An absent or partially written line keeps the task active and any matching partial suffix is removed. If the log conflicts with the marker, startup stops for manual review. The server never reconstructs active tasks from old completion entries.

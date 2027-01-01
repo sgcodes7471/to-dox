@@ -28,9 +28,28 @@ func TestIDPool(t *testing.T) {
 	}
 }
 
+func TestRestoredIDs(t *testing.T) {
+	tasks := make([]Task, 8999)
+	for i := range tasks {
+		tasks[i] = Task{ID: 1000 + i, Text: "restored"}
+	}
+	list, err := Restore(tasks, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if task, err := list.Add("new"); err != nil || task.ID != 9999 {
+		t.Fatalf("invalid remaining ID: %+v, %v", task, err)
+	}
+}
+
 func TestRecordFailure(t *testing.T) {
 	failure := errors.New("disk full")
-	list := New(func(Task) error { return failure })
+	list := New(func(_ []Task, done *Task) error {
+		if done != nil {
+			return failure
+		}
+		return nil
+	})
 	task, _ := list.Add("retain me")
 	if !errors.Is(list.Done(task.ID), failure) || list.Active()[0] != task {
 		t.Fatal("failed completion changed the task")
@@ -39,8 +58,10 @@ func TestRecordFailure(t *testing.T) {
 
 func TestConcurrentDone(t *testing.T) {
 	var writes, successes atomic.Int32
-	list := New(func(Task) error {
-		writes.Add(1)
+	list := New(func(_ []Task, done *Task) error {
+		if done != nil {
+			writes.Add(1)
+		}
 		return nil
 	})
 	task, _ := list.Add("one entry")

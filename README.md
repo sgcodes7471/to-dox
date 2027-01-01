@@ -1,6 +1,16 @@
 # to-dox
 
-A terminal task list for Linux and WSL. Open it in two terminals and both see the same active tasks. Only completed tasks go to disk.
+A terminal task list for Linux and WSL. All terminals share the same list. Active tasks and completion history survive container restarts and replacement.
+
+## Upgrade an existing installation
+
+**Leave the old container running.** Exit any open prompts and pause edits while upgrading. From the original project directory, run
+
+```bash
+bash install.sh --upgrade && to-dox
+```
+
+The installer copies active tasks from the original in-memory service before replacing it. Run `show` to check the IDs and text. Tasks lost before this upgrade cannot be recovered from the completion log.
 
 ## Install
 
@@ -26,7 +36,7 @@ docker compose up -d
 to-dox
 ```
 
-You can also open the prompt with `docker compose exec to-dox /to-dox`. Use `exit` to disconnect. **Stopping or recreating the service clears active tasks.** If you already started the container with the standalone launcher, keep using `to-dox` until you are ready to stop it and switch to Compose.
+You can also open the prompt with `docker compose exec to-dox /to-dox`. Use `exit` to disconnect. To switch from the standalone launcher after upgrading, run `docker stop to-dox` before `docker compose up -d`.
 
 ## Use the prompt
 
@@ -44,7 +54,7 @@ Use the ID printed by `add` in place of `4821`. Enter text directly, without sur
 
 ## Storage
 
-**Stopping the container clears every active task.** Closing a terminal leaves the list running. After a Docker or WSL shutdown, the next launch starts with an empty list if the container stopped.
+Every successful change updates `data/active.txt` in the project. The server restores active IDs, text and creation order when it starts. Deleted and completed tasks stay off the list.
 
 The first successful `done` creates `data/completed.txt` in the project. Each line contains the date and time in India Standard Time, the ID and the final text separated by tabs.
 

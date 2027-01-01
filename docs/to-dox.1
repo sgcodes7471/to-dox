@@ -1,6 +1,6 @@
 .TH TO-DOX 1 "December 31, 2026" "to-dox" "User Commands"
 .SH NAME
-to\-dox \- manage a shared in-memory task list in Docker
+to\-dox \- manage a persistent task list in Docker
 .SH SYNOPSIS
 .B to\-dox
 .RB [ \-start ]
@@ -8,7 +8,7 @@ to\-dox \- manage a shared in-memory task list in Docker
 Start the local container if needed and open a prompt.
 All terminals connected to the same container share the active list.
 Closing the prompt leaves the container running.
-Stopping the container discards all active tasks.
+The Docker volume preserves active tasks across restarts and replacement.
 .SH COMMANDS
 .TP
 .B show
@@ -46,6 +46,9 @@ to\-dox> show
 No active tasks.
 .fi
 .SH FILES
+.I data/active.txt
+stores active task IDs and text in creation order.
+.PP
 .I data/completed.txt
 in the installation project contains one tab-separated line per completion.
 Times use India Standard Time (UTC+05:30).

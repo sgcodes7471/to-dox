@@ -18,6 +18,14 @@ cd "$tmp"
 bash install.sh
 MANPAGER="cat" man -M "$PREFIX/share/man" to-dox >/dev/null
 send() { printf '%s\n' "$1" | to-dox; }
+docker run -d --rm --init --name "$TO_DOX_NAME" --network none \
+    --label "app.to-dox=$TO_DOX_NAME-history" --label app.to-dox.persistence=0 \
+    --tmpfs /data:mode=1777 "$TO_DOX_NAME:local" >/dev/null
+legacy=$(send 'add before upgrade')
+legacy=${legacy#Added }
+bash install.sh --upgrade
+[[ $(send show) == "$legacy  before upgrade" ]]
+[[ $(send "del $legacy") == "Deleted $legacy" ]]
 [[ $(printf 'show\n' | to-dox -start) == 'No active tasks.' ]]
 reply=$(send 'add review draft')
 [[ $reply =~ ^Added\ ([1-9][0-9]{3})$ ]]
@@ -29,7 +37,12 @@ id=${BASH_REMATCH[1]}
 reply=$(send 'add discard')
 [[ $(send "del ${reply#Added }") == "Deleted ${reply#Added }" ]]
 [[ $(send show) == 'No active tasks.' ]]
-send 'add transient' >/dev/null
+reply=$(send 'add persistent')
+active=${reply#Added }
+[[ $(send "edit $active keep this task") == "Edited $active" ]]
+docker stop "$TO_DOX_NAME" >/dev/null
+[[ $(send show) == "$active  keep this task" ]]
+[[ $(send "del $active") == "Deleted $active" ]]
 docker stop "$TO_DOX_NAME" >/dev/null
 [[ $(send show) == 'No active tasks.' ]]
 [[ $(wc -l <data/completed.txt) == 1 ]]
@@ -40,7 +53,11 @@ if docker compose version >/dev/null 2>&1; then
     docker compose up -d --no-build
     reply=$(send 'add shared')
     id=${reply#Added }
+    docker compose restart
     [[ $(printf 'show\n' | docker compose exec -T to-dox /to-dox) == "$id  shared" ]]
+    docker compose down
+    docker compose up -d --no-build
+    [[ $(send show) == "$id  shared" ]]
     [[ $(send "done $id") == "Completed $id" ]]
     docker compose stop
     [[ $(send show) == 'No active tasks.' ]]

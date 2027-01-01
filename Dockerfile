@@ -7,6 +7,7 @@ RUN go vet ./... && go test -race ./...
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /to-dox ./cmd/to-dox
 
 FROM scratch
+LABEL app.to-dox.persistence="1"
 COPY --from=build /to-dox /to-dox
 USER 65532:65532
 ENTRYPOINT ["/to-dox"]

@@ -11,8 +11,10 @@ import (
 
 func TestWorkflow(t *testing.T) {
 	var logged []todo.Task
-	list := todo.New(func(task todo.Task) error {
-		logged = append(logged, task)
+	list := todo.New(func(_ []todo.Task, task *todo.Task) error {
+		if task != nil {
+			logged = append(logged, *task)
+		}
 		return nil
 	})
 	check := func(line, want string) {
