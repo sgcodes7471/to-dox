@@ -13,6 +13,7 @@ import (
 type Task struct {
 	ID   int
 	Text string
+	Details
 }
 
 type Save func([]Task, *Task) error
@@ -64,8 +65,8 @@ func validate(text string) error {
 }
 
 func (l *List) Add(text string) (Task, error) {
-	text = strings.TrimSpace(text)
-	if err := validate(text); err != nil {
+	task, err := parseTask(text)
+	if err != nil {
 		return Task{}, err
 	}
 	l.mu.Lock()
@@ -75,7 +76,7 @@ func (l *List) Add(text string) (Task, error) {
 		return Task{}, errors.New("all 9000 IDs are in use")
 	}
 	i := rand.IntN(n)
-	task := Task{ID: l.free[i], Text: text}
+	task.ID = l.free[i]
 	if err := l.commit(append(l.tasks, task), nil); err != nil {
 		return Task{}, err
 	}

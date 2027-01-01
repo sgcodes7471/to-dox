@@ -81,7 +81,11 @@ func readTasks(r io.Reader) ([]todo.Task, error) {
 		if !ok || err != nil || len(raw) != 4 || len(tasks) >= 9000 {
 			return nil, fmt.Errorf("invalid active task on line %d", len(tasks)+1)
 		}
-		tasks = append(tasks, todo.Task{ID: id, Text: text})
+		task, err := activeTask(id, text)
+		if err != nil {
+			return nil, fmt.Errorf("invalid active task on line %d: %w", len(tasks)+1, err)
+		}
+		tasks = append(tasks, task)
 	}
 	return tasks, scan.Err()
 }
@@ -122,7 +126,7 @@ func (s store) save(tasks []todo.Task, done *todo.Task) error {
 	}
 	w := bufio.NewWriter(f)
 	for _, task := range tasks {
-		fmt.Fprintf(w, "%d  %s\n", task.ID, task.Text)
+		fmt.Fprintf(w, "%d  %s\n", task.ID, activeText(task))
 	}
 	if err := finish(f, w.Flush()); err != nil {
 		return err

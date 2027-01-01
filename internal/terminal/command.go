@@ -9,7 +9,7 @@ import (
 	"to-dox/internal/todo"
 )
 
-const help = "show | add <text> | edit <id> <text> | del <id> | done <id> | help | exit"
+const help = "show | add <text> [-t <time>] [-date dd/mm hh:mm{am,pm}] [-p <integer>] | edit <id> <text> | del <id> | done <id> | help | exit"
 
 func split(s string) (string, string) {
 	s = strings.TrimSpace(s)
@@ -33,11 +33,7 @@ func Execute(list *todo.List, line string) string {
 		if len(tasks) == 0 {
 			return "No active tasks."
 		}
-		var out strings.Builder
-		for _, task := range tasks {
-			fmt.Fprintf(&out, "%d  %s\n", task.ID, task.Text)
-		}
-		return strings.TrimSuffix(out.String(), "\n")
+		return formatTasks(tasks)
 	case "add":
 		task, err := list.Add(args)
 		if err != nil {

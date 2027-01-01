@@ -7,6 +7,50 @@ import (
 	"testing"
 )
 
+func TestAddDetails(t *testing.T) {
+	list := New(nil)
+	want := Details{Time: "after-lunch", Deadline: "29/02 12:05pm", Priority: 2, HasPriority: true}
+	for _, input := range []string{
+		"send report -t after-lunch -date 29/02 12:05pm -p 2",
+		"-p 2 send report -date 29/02 12:05PM -t after-lunch",
+		`-date "29/02 12:05pm" -t after-lunch send -p 2 report`,
+	} {
+		task, err := list.Add(input)
+		if err != nil || task.Text != "send report" || task.Details != want {
+			t.Fatalf("%q: %+v, %v", input, task, err)
+		}
+	}
+	for input, fields := range map[string]Details{
+		"task":                     {},
+		`task -t "after lunch"`:    {Time: "after lunch"},
+		"task -date 31/12 12:00am": {Deadline: "31/12 12:00am"},
+		"task -p 0":                {HasPriority: true},
+		"task -p -5":               {Priority: -5, HasPriority: true},
+	} {
+		task, err := list.Add(input)
+		if err != nil || task.Text != "task" || task.Details != fields {
+			t.Fatalf("%q: %+v, %v", input, task, err)
+		}
+	}
+}
+
+func TestRejectInvalidDetails(t *testing.T) {
+	list := New(nil)
+	for _, input := range []string{
+		"-p 2", "task -p", "task -p 1.2", "task -p 1 -p 2", "task -t -p 2",
+		`task -t ""`, `task -t "unclosed`, "task -date 31/04 01:00pm",
+		"task -date 01/01", "task -date 01/01 00:00am", "task -date 01/01 01:60pm",
+		"task -date 01/01 13:00pm", "task -date 01/01 1:00pm", "task -date 01/01 09:00",
+	} {
+		if _, err := list.Add(input); err == nil {
+			t.Errorf("accepted %q", input)
+		}
+	}
+	if len(list.Active()) != 0 {
+		t.Fatal("invalid flags changed the list")
+	}
+}
+
 func TestIDPool(t *testing.T) {
 	list := New(nil)
 	seen := make(map[int]bool)
